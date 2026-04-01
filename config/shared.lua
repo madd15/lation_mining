@@ -161,15 +161,19 @@ return {
     ----------------------------------------------
 
     mining = {
-        -- The center-most coords of the entire mining area
-        center = vec3(2946.6995, 2792.2271, 40.5708),
         -- What hours is mining allowed to happen?
         -- By default, it's 24/7, but for example - if you wish to only
         -- Allow mining during the day, set hours = { min = 6, max = 20 }
         hours = { min = 0, max = 24 },
         -- Build individual mining areas with specific ores
+        -- Each zone has its own entry sphere, so zones can be placed anywhere on the map
         zones = {
             [1] = {
+                -- The center of this zone, used to trigger ore spawning when a player is nearby
+                -- Tip: place this roughly in the middle of the ore cluster
+                center = vec3(2953.0, 2848.0, 47.0),
+                -- How far from center a player must be to enter this zone and spawn its ores
+                radius = 150,
                 -- The models spawned in this area
                 -- You can use one or more models, it will select at random for each ore spawn
                 models = { 'prop_rock_3_b', 'prop_rock_3_d', 'prop_rock_3_f' },
@@ -204,6 +208,8 @@ return {
                 }
             },
             [2] = {
+                center = vec3(2933.0, 2802.0, 41.0),
+                radius = 150,
                 models = { 'prop_rock_3_b', 'prop_rock_3_d', 'prop_rock_3_f' },
                 level = 1,
                 duration = { min = 2500, max = 2500 },
@@ -226,6 +232,8 @@ return {
                 }
             },
             [3] = {
+                center = vec3(3027.0, 2760.0, 56.0),
+                radius = 150,
                 models = { 'prop_rock_3_b', 'prop_rock_3_d', 'prop_rock_3_f' },
                 level = 2,
                 duration = { min = 7500, max = 7500 },
@@ -245,6 +253,8 @@ return {
                 }
             },
             [4] = {
+                center = vec3(2960.0, 2697.0, 55.0),
+                radius = 150,
                 models = { 'prop_rock_3_b', 'prop_rock_3_d', 'prop_rock_3_f' },
                 level = 3,
                 duration = { min = 7500, max = 7500 },
@@ -262,6 +272,8 @@ return {
                 }
             },
             [5] = {
+                center = vec3(3051.0, 2733.0, 64.0),
+                radius = 150,
                 models = { 'prop_rock_3_b', 'prop_rock_3_d', 'prop_rock_3_f' },
                 level = 4,
                 duration = { min = 13000, max = 13000 },
@@ -293,8 +305,31 @@ return {
     ----------------------------------------------
 
     smelting = {
-        -- Where do you want the smelter to be?
-        coords = vec3(1087.6827, -2002.1394, 31.4841),
+        -- A list of smelting locations. Each entry can have its own coords and blip.
+        -- Add more entries to place smelters at multiple locations around the map.
+        locations = {
+            [1] = {
+                coords = vec3(1087.6827, -2002.1394, 31.4841),
+                blip = {
+                    enable = true,
+                    sprite = 648,
+                    color = 17,
+                    scale = 0.9,
+                    label = 'Smelter'
+                }
+            },
+            -- Example second smelter location (disabled by default):
+            -- [2] = {
+            --     coords = vec3(0.0, 0.0, 0.0),
+            --     blip = {
+            --         enable = true,
+            --         sprite = 648,
+            --         color = 17,
+            --         scale = 0.9,
+            --         label = 'Smelter'
+            --     }
+            -- },
+        },
         -- The types of ingots that can be smelted from ores
         ingots = {
             [1] = {
@@ -369,14 +404,6 @@ return {
                 },
             },
         },
-        -- Manage blip settings if desired
-        blip = {
-            enable = true, -- Enable or disable the blip for this area
-            sprite = 648, -- Sprite ID (https://docs.fivem.net/docs/game-references/blips/)
-            color = 17, -- Color (https://docs.fivem.net/docs/game-references/blips/#blip-colors)
-            scale = 0.9, -- Size/scale
-            label = 'Smelter' -- Label
-        }
     }
 
 

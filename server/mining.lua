@@ -38,7 +38,8 @@ RegisterNetEvent('lation_mining:minedore', function(zoneId, oreId)
     if not name then return end
 
     local pickaxe, data = false, {}
-    for pick_level, pick_data in pairs(shared.pickaxes) do
+    for pick_level = #shared.pickaxes, 1, -1 do
+        local pick_data = shared.pickaxes[pick_level]
         if pick_level <= level and GetItemCount(source, pick_data.item) > 0 then
             pickaxe, data = true, pick_data
             break
@@ -87,9 +88,11 @@ CreateThread(function()
     while true do
         if next(ores) then
             for zoneId, zoneData in pairs(ores) do
-                for oreId, status in pairs(zoneData) do
-                    if status.time and status.time <= os.time() then
-                        ores[zoneId][oreId][source] = nil
+                for oreId, sourceData in pairs(zoneData) do
+                    for playerSource, status in pairs(sourceData) do
+                        if status.time and status.time <= os.time() then
+                            ores[zoneId][oreId][playerSource] = nil
+                        end
                     end
                 end
             end

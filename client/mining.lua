@@ -6,8 +6,8 @@ local icons  = require 'config.icons'
 -- Initialize table to store ores
 local ores = {}
 
--- Initialize variable to store inside mine state
-local inside = false
+-- Initialize table to track which zones the player is currently inside
+local activeZones = {}
 
 -- Localize export
 local mining = exports.lation_mining
@@ -30,10 +30,11 @@ local function mineOre(zoneId, oreId)
         return
     end
 
-    local pickaxe, item = false, nil
-    for pick_level, pick_data in pairs(shared.pickaxes) do
+    local pickaxe, item, pickData = false, nil, nil
+    for pick_level = #shared.pickaxes, 1, -1 do
+        local pick_data = shared.pickaxes[pick_level]
         if pick_level <= level and HasItem(pick_data.item, 1) then
-            pickaxe, item = true, pick_data.item
+            pickaxe, item, pickData = true, pick_data.item, pick_data
             break
         end
     end
@@ -44,7 +45,7 @@ local function mineOre(zoneId, oreId)
 
     local metadata = lib.callback.await('lation_mining:getmetadata', false, item)
     local metatype = GetDurabilityType()
-    local degrade = shared.pickaxes[level].degrade
+    local degrade = pickData.degrade
     if not metadata or not metadata[metatype] or metadata[metatype] < degrade then
         ShowNotification(locale('notify.pickaxe-no-durability'), 'error')
         return
@@ -107,33 +108,37 @@ local function spawnOre(zoneId, oreId)
         }
     })
 
+    ores[zoneId] = ores[zoneId] or {}
     ores[zoneId][oreId] = { entity = entity, respawn = nil }
 end
 
--- Setup on mine enter
-local function enterMine()
-    inside = not inside
-    for zoneId, zone in pairs(shared.mining.zones) do
-        ores[zoneId] = ores[zoneId] or {}
-        for oreId, _ in pairs(zone.ores) do
-            spawnOre(zoneId, oreId)
-        end
+-- Setup on zone enter: spawn all ores for this zone
+--- @param zoneId number
+local function enterZone(zoneId)
+    activeZones[zoneId] = true
+    local zone = shared.mining.zones[zoneId]
+    if not zone then return end
+    ores[zoneId] = ores[zoneId] or {}
+    for oreId, _ in pairs(zone.ores) do
+        spawnOre(zoneId, oreId)
     end
 end
 
--- Cleanup on mine exit
-local function exitMine()
-    inside = not inside
-    for zoneId, oreData in pairs(ores) do
-        for _, data in pairs(oreData) do
+-- Cleanup on zone exit: delete all entities for this zone
+--- @param zoneId number
+local function exitZone(zoneId)
+    activeZones[zoneId] = nil
+    if ores[zoneId] then
+        for _, data in pairs(ores[zoneId]) do
             if data.entity and DoesEntityExist(data.entity) then
                 DeleteEntity(data.entity)
             end
         end
         ores[zoneId] = nil
     end
-    for _, data in pairs(shared.mining.zones) do
-        for _, model in pairs(data.models) do
+    local zone = shared.mining.zones[zoneId]
+    if zone then
+        for _, model in pairs(zone.models) do
             SetModelAsNoLongerNeeded(model)
         end
     end
@@ -142,11 +147,13 @@ end
 -- Ore respawn management thread
 CreateThread(function()
     while true do
-        if inside then
-            for zoneId, oreData in pairs(ores) do
-                for oreId, data in pairs(oreData) do
-                    if data.respawn and GetGameTimer() >= data.respawn then
-                        spawnOre(zoneId, oreId)
+        if next(activeZones) then
+            for zoneId in pairs(activeZones) do
+                if ores[zoneId] then
+                    for oreId, data in pairs(ores[zoneId]) do
+                        if data.respawn and GetGameTimer() >= data.respawn then
+                            spawnOre(zoneId, oreId)
+                        end
                     end
                 end
             end
@@ -157,15 +164,17 @@ CreateThread(function()
     end
 end)
 
--- Setup on player loaded
+-- Setup per-zone sphere triggers on player loaded
 AddEventHandler('lation_mining:onPlayerLoaded', function()
-    lib.zones.sphere({
-        coords = shared.mining.center,
-        radius = 400,
-        onEnter = enterMine,
-        onExit = exitMine,
-        debug = shared.setup.debug
-    })
+    for zoneId, zone in pairs(shared.mining.zones) do
+        lib.zones.sphere({
+            coords = zone.center,
+            radius = zone.radius or 200,
+            onEnter = function() enterZone(zoneId) end,
+            onExit = function() exitZone(zoneId) end,
+            debug = shared.setup.debug
+        })
+    end
 end)
 
 -- Cleanup on resource stop

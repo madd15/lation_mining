@@ -139,41 +139,44 @@ end)
 
 -- Setup on player loaded
 AddEventHandler('lation_mining:onPlayerLoaded', function()
-    lib.zones.sphere({
-        coords = shared.smelting.coords,
-        radius = 200,
-        onEnter = function()
-            AddCircleZone({
-                coords = shared.smelting.coords,
-                name = 'smelt-zone',
-                radius = 3,
-                debug = shared.setup.debug,
-                options = {
-                    {
-                        name = 'smelt-zone',
-                        label = locale('target.smelt-ore'),
-                        icon = icons.smelt,
-                        iconColor = icons.smelt_color,
-                        distance = 2,
-                        canInteract = function()
-                            if smelting then return false end
-                            return true
-                        end,
-                        onSelect = function()
-                            ShowMenu('smelt-menu')
-                        end,
-                        action = function()
-                            ShowMenu('smelt-menu')
-                        end
+    for locId, location in ipairs(shared.smelting.locations) do
+        local zoneName = 'smelt-zone-' .. locId
+        lib.zones.sphere({
+            coords = location.coords,
+            radius = 200,
+            onEnter = function()
+                AddCircleZone({
+                    coords = location.coords,
+                    name = zoneName,
+                    radius = 3,
+                    debug = shared.setup.debug,
+                    options = {
+                        {
+                            name = zoneName,
+                            label = locale('target.smelt-ore'),
+                            icon = icons.smelt,
+                            iconColor = icons.smelt_color,
+                            distance = 2,
+                            canInteract = function()
+                                if smelting then return false end
+                                return true
+                            end,
+                            onSelect = function()
+                                ShowMenu('smelt-menu')
+                            end,
+                            action = function()
+                                ShowMenu('smelt-menu')
+                            end
+                        }
                     }
-                }
-            })
-        end,
-        onExit = function()
-            RemoveCircleZone('smelt-zone')
-        end,
-        debug = shared.setup.debug
-    })
+                })
+            end,
+            onExit = function()
+                RemoveCircleZone(zoneName)
+            end,
+            debug = shared.setup.debug
+        })
+        createBlip(location.coords, location.blip)
+    end
     buildMenu()
-    createBlip(shared.smelting.coords, shared.smelting.blip)
 end)

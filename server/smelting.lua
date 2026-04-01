@@ -29,8 +29,14 @@ RegisterNetEvent('lation_mining:completesmelt', function(ingotId)
         return
     end
 
-    local dist = #(shared.smelting.coords - GetEntityCoords(GetPlayerPed(source))) <= 15
-    if not dist then return end
+    local nearSmelter = false
+    for _, location in ipairs(shared.smelting.locations) do
+        if #(location.coords - GetEntityCoords(GetPlayerPed(source))) <= 15 then
+            nearSmelter = true
+            break
+        end
+    end
+    if not nearSmelter then return end
 
     local canCarry = true
     for _, add in pairs(ingot.add) do
@@ -69,5 +75,13 @@ RegisterNetEvent('lation_mining:completesmelt', function(ingotId)
 
     if server.logs.events.smelted then
         PlayerLog(source, locale('logs.smelted-title'), locale('logs.smelted-message', name, identifier, 1, ingot.name))
+    end
+end)
+
+-- Clean up cooldown state when a player disconnects
+AddEventHandler('playerDropped', function()
+    local source = source
+    if players[source] then
+        players[source] = nil
     end
 end)
